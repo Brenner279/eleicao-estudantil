@@ -191,10 +191,10 @@ function renderAdmin(candidates, votes) {
   $("election-state").classList.toggle("open", open);
   $("election-state").innerHTML = "<i></i>" + (open ? " Eleição aberta" : " Eleição encerrada");
   const electionHasVotes = votes.length > 0;
-  $("toggle-election").textContent = open
-    ? "Encerrar votação"
-    : (electionHasVotes ? "Reabrir votação" : "Abrir votação");
+  $("toggle-election").textContent = open ? "Encerrar votação" : "Abrir votação";
+  $("toggle-election").hidden = !open && electionHasVotes;
   $("toggle-election").disabled = false;
+  $("reopen-election").hidden = open || !electionHasVotes;
   $("stat-total").textContent = votes.length;
   $("stat-candidates").textContent = candidates.filter((c) => c.active).length;
   $("stat-blank").textContent = votes.filter((v) => v.vote_type === "blank").length;
@@ -593,18 +593,20 @@ async function toggleElection() {
     );
     if (!approved) return;
   } else {
+    if (electionHasVotes) {
+      notify("Use o botão Reabrir votação para retomar esta eleição.");
+      return;
+    }
     const activeCandidates = state.candidates.filter((candidate) => candidate.active);
     if (!activeCandidates.length) {
       notify("Cadastre pelo menos um candidato antes de abrir a votação.");
       return;
     }
-
-    const title = electionHasVotes ? "Reabrir votação" : "Abrir votação";
-    const copy = electionHasVotes
-      ? "Esta votação já possui " + currentSummary.vote_count + " voto(s). Ao reabrir, os votos existentes serão preservados e os novos votos serão somados ao mesmo resultado."
-      : "A urna ficará disponível para os alunos que tiverem a senha de liberação.";
-    const label = electionHasVotes ? "Reabrir votação" : "Abrir eleição";
-    const approved = await showModal(title, copy, label);
+    const approved = await showModal(
+      "Abrir votação",
+      "A urna ficará disponível para os alunos que tiverem a senha de liberação.",
+      "Abrir eleição"
+    );
     if (!approved) return;
   }
   const { data, error } = await state.supabase.from("elections")
@@ -619,6 +621,46 @@ async function toggleElection() {
   state.election = data;
   await refreshAdminData();
   notify(data.voting_open ? "Votação aberta." : "Votação encerrada.");
+}
+
+async function reopenElection() {
+  if (!state.election || state.election.voting_open) return;
+
+  const currentSummary = state.elections.find((item) => item.id === state.election.id);
+  if (!currentSummary || currentSummary.vote_count === 0) {
+    notify("Não há votos registrados para recuperar nesta votação.");
+    return;
+  }
+  const activeCandidates = state.candidates.filter((candidate) => candidate.active);
+  if (!activeCandidates.length) {
+    notify("Não há candidatos ativos para reabrir esta votação.");
+    return;
+  }
+
+  const approved = await showModal(
+    "Reabrir votação",
+    "A votação será retomada com os mesmos candidatos. Os " + currentSummary.vote_count + " voto(s) já registrados serão preservados, e os próximos votos serão somados ao resultado existente.",
+    "Confirmar reabertura"
+  );
+  if (!approved) return;
+
+  $("reopen-election").disabled = true;
+  try {
+    const { data, error } = await state.supabase.from("elections")
+      .update({ voting_open: true })
+      .eq("id", state.election.id)
+      .eq("voting_open", false)
+      .select("*")
+      .single();
+    if (error) throw error;
+    state.election = data;
+    await refreshAdminData();
+    notify("Votação reaberta. A contagem anterior foi preservada.");
+  } catch (error) {
+    notify(error.message || "Não foi possível reabrir a votação.");
+  } finally {
+    $("reopen-election").disabled = false;
+  }
 }
 
 async function saveElectionTitle() {
@@ -811,6 +853,7 @@ function bindEvents() {
     }
   });
   $("toggle-election").addEventListener("click", toggleElection);
+  $("reopen-election").addEventListener("click", reopenElection);
   $("save-election-title").addEventListener("click", saveElectionTitle);
   $("create-election").addEventListener("click", createElection);
   $("refresh-results").addEventListener("click", async () => {
