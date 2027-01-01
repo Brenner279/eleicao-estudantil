@@ -249,7 +249,6 @@ function renderResults(candidates, votes, listElement = $("results-list"), total
   }).join("");
 }
 
-async 
 function renderElectionHistory(elections) {
   const container = $("election-history-list");
   if (!container) return;
