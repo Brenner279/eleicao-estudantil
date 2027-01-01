@@ -6,6 +6,7 @@ const state = {
   supabase: null,
   configured: false,
   election: null,
+  elections: [],
   candidates: [],
   voterToken: null,
   typedNumber: "",
@@ -101,6 +102,19 @@ async function getAdminIdentity(user) {
 }
 
 async function loadOrCreateElection() {
+  // Prioriza uma votação que ainda esteja aberta; caso contrário, carrega a mais recente.
+  const { data: opened, error: openError } = await state.supabase
+    .from("elections")
+    .select("*")
+    .eq("voting_open", true)
+    .limit(1)
+    .maybeSingle();
+  if (openError) throw openError;
+  if (opened) {
+    state.election = opened;
+    return opened;
+  }
+
   const { data: existing, error } = await state.supabase
     .from("elections")
     .select("*")
@@ -112,6 +126,7 @@ async function loadOrCreateElection() {
     state.election = existing;
     return existing;
   }
+
   const { data: created, error: createError } = await state.supabase
     .from("elections")
     .insert({ title: "Eleição Estudantil", voting_open: false })
@@ -141,12 +156,30 @@ async function enterAdmin(user) {
 
 async function refreshAdminData() {
   if (!state.election) await loadOrCreateElection();
-  const [candidateResult, voteResult] = await Promise.all([
+  const [candidateResult, voteResult, electionsResult, allVotesResult, allCandidatesResult] = await Promise.all([
     state.supabase.from("candidates").select("*").eq("election_id", state.election.id).order("number"),
-    state.supabase.from("votes").select("candidate_id,vote_type").eq("election_id", state.election.id)
+    state.supabase.from("votes").select("candidate_id,vote_type").eq("election_id", state.election.id),
+    state.supabase.from("elections").select("id,title,voting_open,created_at").order("created_at", { ascending: false }),
+    state.supabase.from("votes").select("election_id"),
+    state.supabase.from("candidates").select("election_id")
   ]);
-  if (candidateResult.error) throw candidateResult.error;
-  if (voteResult.error) throw voteResult.error;
+  for (const result of [candidateResult, voteResult, electionsResult, allVotesResult, allCandidatesResult]) {
+    if (result.error) throw result.error;
+  }
+
+  const voteCounts = new Map();
+  (allVotesResult.data || []).forEach((vote) => {
+    voteCounts.set(vote.election_id, (voteCounts.get(vote.election_id) || 0) + 1);
+  });
+  const candidateCounts = new Map();
+  (allCandidatesResult.data || []).forEach((candidate) => {
+    candidateCounts.set(candidate.election_id, (candidateCounts.get(candidate.election_id) || 0) + 1);
+  });
+  state.elections = (electionsResult.data || []).map((election) => ({
+    ...election,
+    vote_count: voteCounts.get(election.id) || 0,
+    candidate_count: candidateCounts.get(election.id) || 0
+  }));
   state.candidates = candidateResult.data || [];
   renderAdmin(candidateResult.data || [], voteResult.data || []);
 }
@@ -165,6 +198,11 @@ function renderAdmin(candidates, votes) {
   $("candidate-count-pill").textContent = candidates.filter((c) => c.active).length + " ativos";
   renderCandidateList(candidates.filter((c) => c.active));
   renderResults(candidates, votes);
+  $("create-election").disabled = open;
+  $("new-election-help").textContent = open
+    ? "Encerre a votação atual antes de cadastrar uma nova."
+    : "Cada nova votação terá candidatos, contagem e resultado independentes.";
+  renderElectionHistory(state.elections);
 }
 
 function renderCandidateList(candidates) {
@@ -190,7 +228,7 @@ function renderCandidateList(candidates) {
   });
 }
 
-function renderResults(candidates, votes) {
+function renderResults(candidates, votes, listElement = $("results-list"), totalElement = $("results-total")) {
   const countByCandidate = new Map();
   votes.forEach((vote) => {
     if (vote.candidate_id) countByCandidate.set(vote.candidate_id, (countByCandidate.get(vote.candidate_id) || 0) + 1);
@@ -204,11 +242,99 @@ function renderResults(candidates, votes) {
   rows.push({ label: "Votos nulos", number: "NU", count: votes.filter((v) => v.vote_type === "null").length });
   rows.sort((a, b) => b.count - a.count);
   const total = votes.length;
-  $("results-total").textContent = total;
-  $("results-list").innerHTML = rows.map((row) => {
+  totalElement.textContent = total;
+  listElement.innerHTML = rows.map((row) => {
     const percent = total ? (row.count / total) * 100 : 0;
     return '<div class="result-item"><div class="result-label"><b>' + escapeHtml(row.number) + '</b><span>' + escapeHtml(row.label) + '</span></div><strong class="result-value">' + row.count + '</strong><div class="result-track"><div class="result-bar" style="width:' + percent.toFixed(2) + '%"></div></div></div>';
   }).join("");
+}
+
+async 
+function renderElectionHistory(elections) {
+  const container = $("election-history-list");
+  if (!container) return;
+  if (!elections.length) {
+    container.innerHTML = '<div class="empty-state">Nenhuma votação cadastrada.</div>';
+    return;
+  }
+  container.innerHTML = elections.map((election) => {
+    const created = new Date(election.created_at).toLocaleString("pt-BR");
+    const isCurrent = state.election && state.election.id === election.id;
+    const status = election.voting_open ? "Em andamento" : "Encerrada";
+    return '<article class="archive-row">' +
+      '<div class="archive-main"><strong>' + escapeHtml(election.title) + '</strong>' +
+      '<small>' + escapeHtml(created) + (isCurrent ? ' • Votação selecionada' : '') + '</small>' +
+      '<span class="archive-meta">' + status + ' · ' + election.vote_count + ' votos · ' + election.candidate_count + ' candidatos</span></div>' +
+      '<div class="archive-actions"><button type="button" class="small-action" data-view-election="' + election.id + '">Ver apuração</button>' +
+      (election.voting_open
+        ? '<button type="button" class="small-action remove" disabled title="Encerre a votação para excluir">Em andamento</button>'
+        : '<button type="button" class="small-action remove" data-delete-election="' + election.id + '">Excluir</button>') +
+      '</div><div class="archive-detail" id="archive-detail-' + election.id + '" hidden>' +
+      '<div class="archive-detail-head"><span>RESULTADO DA VOTAÇÃO</span><strong>Total: <b class="archive-results-total">0</b></strong></div>' +
+      '<div class="archive-results-list results-list"></div></div></article>';
+  }).join("");
+
+  container.querySelectorAll("[data-view-election]").forEach((button) => {
+    button.addEventListener("click", () => viewElectionResult(button.dataset.viewElection, button));
+  });
+  container.querySelectorAll("[data-delete-election]").forEach((button) => {
+    button.addEventListener("click", () => deleteElectionArchive(button.dataset.deleteElection));
+  });
+}
+
+async function viewElectionResult(id, button) {
+  const detail = $("archive-detail-" + id);
+  if (!detail) return;
+  if (!detail.hidden) {
+    detail.hidden = true;
+    button.textContent = "Ver apuração";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Carregando...";
+  try {
+    const [candidateResult, voteResult] = await Promise.all([
+      state.supabase.from("candidates").select("*").eq("election_id", id).order("number"),
+      state.supabase.from("votes").select("candidate_id,vote_type").eq("election_id", id)
+    ]);
+    if (candidateResult.error) throw candidateResult.error;
+    if (voteResult.error) throw voteResult.error;
+    const total = detail.querySelector(".archive-results-total");
+    const list = detail.querySelector(".archive-results-list");
+    renderResults(candidateResult.data || [], voteResult.data || [], list, total);
+    detail.hidden = false;
+    button.textContent = "Ocultar apuração";
+  } catch (error) {
+    notify(error.message || "Não foi possível carregar o resultado arquivado.");
+    button.textContent = "Ver apuração";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function deleteElectionArchive(id) {
+  const election = state.elections.find((item) => item.id === id);
+  if (!election || election.voting_open) return;
+  const approved = await showModal(
+    "Excluir votação arquivada",
+    'A votação "' + election.title + '" e seus dados — candidatos, votos e apuração — serão excluídos permanentemente. Esta ação não pode ser desfeita.',
+    "Excluir votação"
+  );
+  if (!approved) return;
+
+  try {
+    const { error } = await state.supabase.rpc("delete_election_archive", { p_election_id: id });
+    if (error) throw error;
+    if (state.election && state.election.id === id) {
+      state.election = null;
+      await loadOrCreateElection();
+    }
+    await refreshAdminData();
+    notify("Votação arquivada excluída.");
+  } catch (error) {
+    notify(error.message || "Não foi possível excluir. Confirme se a atualização do banco foi executada.");
+  }
 }
 
 async function startVoterSession(pin) {
@@ -500,6 +626,45 @@ async function saveElectionTitle() {
   notify("Nome da eleição atualizado.");
 }
 
+
+async function createElection() {
+  const title = $("new-election-title").value.trim();
+  if (!title) {
+    notify("Informe o nome da nova votação.");
+    $("new-election-title").focus();
+    return;
+  }
+  if (state.election && state.election.voting_open) {
+    notify("Encerre a votação atual antes de cadastrar outra.");
+    return;
+  }
+  const approved = await showModal(
+    "Criar nova votação",
+    'Será criada uma votação chamada "' + title + '". Ela começará sem candidatos e com a contagem zerada. As votações anteriores continuarão salvas.',
+    "Criar votação"
+  );
+  if (!approved) return;
+
+  $("create-election").disabled = true;
+  try {
+    const { data, error } = await state.supabase.from("elections")
+      .insert({ title, voting_open: false })
+      .select("*")
+      .single();
+    if (error) throw error;
+    state.election = data;
+    resetCandidateForm();
+    $("new-election-title").value = "";
+    await refreshAdminData();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    notify("Nova votação criada. Cadastre os candidatos desta votação.");
+  } catch (error) {
+    notify(error.message || "Não foi possível criar a nova votação.");
+  } finally {
+    $("create-election").disabled = Boolean(state.election && state.election.voting_open);
+  }
+}
+
 function bindEvents() {
   $("go-vote").addEventListener("click", () => {
     if (!requireSupabase()) return;
@@ -630,6 +795,7 @@ function bindEvents() {
   });
   $("toggle-election").addEventListener("click", toggleElection);
   $("save-election-title").addEventListener("click", saveElectionTitle);
+  $("create-election").addEventListener("click", createElection);
   $("refresh-results").addEventListener("click", async () => {
     try {
       await refreshAdminData();
