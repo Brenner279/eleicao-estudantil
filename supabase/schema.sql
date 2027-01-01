@@ -226,3 +226,16 @@ create policy "Admins delete candidate photos"
 -- values ('UUID-DO-USUARIO-GESTOR');
 --
 -- Não habilite cadastro público de usuários (Allow new users to sign up).
+
+
+-- Controle de tentativas incorretas da senha de liberação.
+-- Guarda apenas o hash do IP, nunca o endereço em texto puro.
+create table if not exists public.release_pin_attempts (
+  id uuid primary key default gen_random_uuid(),
+  ip_hash text not null,
+  attempted_at timestamptz not null default now()
+);
+create index if not exists release_pin_attempts_ip_time_idx
+  on public.release_pin_attempts(ip_hash, attempted_at);
+alter table public.release_pin_attempts enable row level security;
+-- Sem policies públicas: somente as Edge Functions com service_role acessam esta tabela.
