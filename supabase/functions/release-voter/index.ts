@@ -39,14 +39,50 @@ Deno.serve(async (request) => {
     if (!expectedPin || !supabaseUrl || !serviceRoleKey) {
       return response(500, { error: "A função de liberação não está configurada no servidor." });
     }
-    if (typeof pin !== "string" || pin.length < 4 || pin.length > 32 ||
-        !constantTimeEqual(pin, expectedPin)) {
+    if (expectedPin.length < 8) {
+      return response(500, { error: "A senha de liberação precisa ter pelo menos 8 caracteres." });
+    }
+    if (typeof pin !== "string" || pin.length < 8 || pin.length > 32) {
       return response(401, { error: "Senha de liberação incorreta." });
     }
 
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
+
+    // Limita tentativas sem armazenar o endereço IP em texto puro.
+    // O IP vem do proxy de borda; se não estiver disponível, a limitação é ignorada.
+    const remoteIp = request.headers.get("cf-connecting-ip")
+      || request.headers.get("x-real-ip")
+      || request.headers.get("x-forwarded-for")?.split(",").pop()?.trim();
+    let ipHash: string | null = null;
+    if (remoteIp) {
+      ipHash = await sha256(remoteIp + ":" + serviceRoleKey.slice(0, 32));
+      const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { count, error: rateError } = await supabase
+        .from("release_pin_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("ip_hash", ipHash)
+        .gte("attempted_at", cutoff);
+      if (rateError) throw rateError;
+      if ((count || 0) >= 8) {
+        return response(429, { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." });
+      }
+    }
+
+    if (!constantTimeEqual(pin, expectedPin)) {
+      if (ipHash) {
+        const { error: attemptError } = await supabase
+          .from("release_pin_attempts")
+          .insert({ ip_hash: ipHash });
+        if (attemptError) throw attemptError;
+      }
+      return response(401, { error: "Senha de liberação incorreta." });
+    }
+
+    if (ipHash) {
+      await supabase.from("release_pin_attempts").delete().eq("ip_hash", ipHash);
+    }
 
     const { data: election, error: electionError } = await supabase
       .from("elections")
@@ -59,10 +95,11 @@ Deno.serve(async (request) => {
 
     // A digitação da senha pelo gestor também permite recuperar a urna caso
     // uma sessão anterior tenha sido abandonada antes do registro do voto.
-    await supabase.from("voter_sessions")
+    const { error: invalidateError } = await supabase.from("voter_sessions")
       .update({ used_at: new Date().toISOString() })
       .eq("election_id", election.id)
       .is("used_at", null);
+    if (invalidateError) throw invalidateError;
 
     const { data: candidates, error: candidatesError } = await supabase
       .from("candidates")
