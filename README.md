@@ -34,7 +34,7 @@ As tabelas de votos e sessões não permitem acesso público. A conta de gestor 
 5. Em **Project Settings > API**, copie a Project URL e a chave publicável (anon/public) para `src/config.js`.
 6. Em **Edge Functions > Secrets**, configure:
    - `POLL_RELEASE_PIN`: senha forte que o gestor digitará para liberar cada aluno (mínimo de 8 caracteres).
-   - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: normalmente disponíveis no ambiente das Edge Functions; confirme se estão presentes. Nunca publique a service role key.
+   - `SUPABASE_URL` e `SUPABASE_SECRET_KEYS`: o Supabase fornece essas variáveis no ambiente das Edge Functions. O código lê a chave nomeada `default` e mantém compatibilidade com `SUPABASE_SERVICE_ROLE_KEY` em projetos legados. Nunca publique uma Secret Key.
 7. Publique as funções `release-voter` e `cast-vote` que estão em `supabase/functions/`.
 8. Publique o repositório no GitHub Pages.
 
@@ -50,7 +50,7 @@ supabase functions deploy release-voter
 supabase functions deploy cast-vote
 ```
 
-O Supabase disponibiliza `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente das Edge Functions. Caso o projeto/ambiente não as disponibilize automaticamente, defina-as como secrets no painel do Supabase.
+O Supabase disponibiliza `SUPABASE_URL` e `SUPABASE_SECRET_KEYS` no ambiente das Edge Functions. A função lê automaticamente a Secret Key nomeada `default`; em projetos antigos, também aceita `SUPABASE_SERVICE_ROLE_KEY`. Nunca coloque uma Secret Key no frontend nem no GitHub.
 
 ## Publicação no GitHub Pages
 
