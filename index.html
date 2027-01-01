@@ -65,7 +65,7 @@
           <p class="muted" id="unlock-description">O gestor deve informar a senha para liberar a votação do próximo aluno.</p>
           <form id="unlock-form" class="form-stack">
             <label for="release-pin">Senha de liberação</label>
-            <input id="release-pin" class="text-input pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="Digite a senha do gestor" required>
+            <input id="release-pin" class="text-input pin-input" type="password" inputmode="text" autocomplete="off" minlength="8" maxlength="32" placeholder="Digite a senha do gestor" required>
             <p class="form-error" id="unlock-error" role="alert"></p>
             <button class="button button-primary button-large full-width" type="submit" id="unlock-submit">Liberar votação <span>→</span></button>
           </form>
