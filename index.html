@@ -145,6 +145,18 @@
           <div class="election-control-copy"><span class="section-kicker">ELEIÇÃO ATUAL</span><h3 id="admin-election-title">Eleição Estudantil</h3><span class="election-state" id="election-state"><i></i> Eleição encerrada</span></div>
           <div class="election-control-actions"><input id="election-title-input" class="text-input" maxlength="100" placeholder="Nome da eleição"><button class="button button-outline" id="save-election-title">Salvar nome</button><button class="button button-primary" id="toggle-election">Abrir votação</button></div>
         </div>
+        <section class="card new-election-card">
+          <div class="new-election-copy">
+            <span class="section-kicker">NOVA VOTAÇÃO</span>
+            <h3>Cadastrar outra votação</h3>
+            <p id="new-election-help" class="muted">Cada nova votação terá candidatos, contagem e resultado independentes.</p>
+          </div>
+          <div class="new-election-actions">
+            <label for="new-election-title">Nome da nova votação</label>
+            <input id="new-election-title" class="text-input" maxlength="100" placeholder="Ex.: Eleição do Grêmio Estudantil">
+            <button class="button button-primary" id="create-election" type="button">Criar votação</button>
+          </div>
+        </section>
         <div class="stats-grid">
           <div class="stat-card"><span>VOTOS REGISTRADOS</span><strong id="stat-total">0</strong><small>Total computado</small></div>
           <div class="stat-card"><span>CANDIDATOS ATIVOS</span><strong id="stat-candidates">0</strong><small>Participantes cadastrados</small></div>
@@ -176,6 +188,16 @@
             <div class="admin-notice"><span>i</span><p>Os votos são registrados sem identificação do aluno. Os resultados ficam restritos à conta administrativa.</p></div>
           </section>
         </div>
+        <section class="card election-history-card">
+          <div class="section-heading">
+            <div><span class="section-kicker">ARQUIVO</span><h3>Votações anteriores e resultados</h3></div>
+            <span class="count-pill">Histórico salvo</span>
+          </div>
+          <p class="muted small-copy">Consulte os resultados de cada votação encerrada ou exclua definitivamente um registro que não será mais utilizado.</p>
+          <div id="election-history-list" class="election-history-list">
+            <div class="empty-state">Carregando histórico...</div>
+          </div>
+        </section>
         <div class="admin-bottom-note">URNA ELETRÔNICA ESTUDANTIL <span>•</span> PAINEL ADMINISTRATIVO</div>
       </section>
     </main>
