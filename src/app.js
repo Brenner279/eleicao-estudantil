@@ -622,6 +622,7 @@ async function saveElectionTitle() {
   state.election = data;
   $("admin-election-title").textContent = title;
   $("vote-election-title").textContent = title;
+  await refreshAdminData();
   notify("Nome da eleição atualizado.");
 }
 
@@ -633,7 +634,7 @@ async function createElection() {
     $("new-election-title").focus();
     return;
   }
-  if (state.election && state.election.voting_open) {
+  if ((state.election && state.election.voting_open) || state.elections.some((item) => item.voting_open)) {
     notify("Encerre a votação atual antes de cadastrar outra.");
     return;
   }
