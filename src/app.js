@@ -190,7 +190,9 @@ function renderAdmin(candidates, votes) {
   const open = state.election.voting_open;
   $("election-state").classList.toggle("open", open);
   $("election-state").innerHTML = "<i></i>" + (open ? " Eleição aberta" : " Eleição encerrada");
-  $("toggle-election").textContent = open ? "Encerrar votação" : "Abrir votação";
+  const electionHasVotes = votes.length > 0;
+  $("toggle-election").textContent = open ? "Encerrar votação" : (electionHasVotes ? "Votação encerrada" : "Abrir votação");
+  $("toggle-election").disabled = !open && electionHasVotes;
   $("stat-total").textContent = votes.length;
   $("stat-candidates").textContent = candidates.filter((c) => c.active).length;
   $("stat-blank").textContent = votes.filter((v) => v.vote_type === "blank").length;
@@ -578,6 +580,11 @@ async function deactivateCandidate(id) {
 
 async function toggleElection() {
   const currentlyOpen = state.election.voting_open;
+  const currentSummary = state.elections.find((item) => item.id === state.election.id);
+  if (!currentlyOpen && currentSummary && currentSummary.vote_count > 0) {
+    notify("Esta votação já foi encerrada e possui votos. Cadastre uma nova votação para iniciar outra rodada.");
+    return;
+  }
   if (currentlyOpen) {
     const approved = await showModal("Encerrar votação", "Os alunos não poderão iniciar novas sessões de votação após o encerramento.", "Encerrar eleição");
     if (!approved) return;
