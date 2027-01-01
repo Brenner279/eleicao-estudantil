@@ -19,7 +19,9 @@ Sistema educacional de votação escolar, com interface inspirada na experiênci
 
 O frontend é estático e pode ser hospedado no GitHub Pages. O Supabase fornece autenticação, banco de dados, armazenamento de fotos e Edge Functions.
 
-A senha de liberação da urna fica no segredo de servidor `POLL_RELEASE_PIN`; ela não deve ser colocada no código do navegador. Cada liberação gera um token aleatório de uso único, com validade de 15 minutos. O banco armazena somente o hash do token. A função `cast_vote_secure` registra o voto e consome a sessão na mesma transação.
+A senha de liberação fica no segredo de servidor `POLL_RELEASE_PIN`; ela não deve ser colocada no código do navegador. Use uma senha forte com pelo menos 8 caracteres (preferencialmente uma combinação não óbvia de letras e números). A função aplica limitação de tentativas por IP com armazenamento somente de hash, quando o endereço está disponível no proxy de borda.
+
+Cada liberação gera um token aleatório de uso único, com validade de 15 minutos. O banco armazena somente o hash do token. A função `cast_vote_secure` registra o voto e consome a sessão na mesma transação.
 
 As tabelas de votos e sessões não permitem acesso público. A conta de gestor precisa estar explicitamente cadastrada em `public.admin_users`. Não existe tela de cadastro público.
 
@@ -31,7 +33,7 @@ As tabelas de votos e sessões não permitem acesso público. A conta de gestor 
 4. Copie o UUID do usuário criado em Authentication > Users. No final do SQL, descomente e execute o `insert into public.admin_users`, substituindo o UUID.
 5. Em **Project Settings > API**, copie a Project URL e a chave publicável (anon/public) para `src/config.js`.
 6. Em **Edge Functions > Secrets**, configure:
-   - `POLL_RELEASE_PIN`: senha que o gestor digitará para liberar cada aluno.
+   - `POLL_RELEASE_PIN`: senha forte que o gestor digitará para liberar cada aluno (mínimo de 8 caracteres).
    - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: normalmente disponíveis no ambiente das Edge Functions; confirme se estão presentes. Nunca publique a service role key.
 7. Publique as funções `release-voter` e `cast-vote` que estão em `supabase/functions/`.
 8. Publique o repositório no GitHub Pages.
