@@ -257,10 +257,10 @@ function renderBallot() {
     $("preview-hint").textContent = typed
       ? (state.candidates.some((item) => String(item.number).startsWith(typed))
         ? "Continue digitando o número do candidato."
-        : "Número não localizado. Ao confirmar, o voto será registrado como nulo.")
+        : "CANDIDATO NÃO EXISTE OU NÚMERO ERRADO.")
       : "Digite o número para identificar o candidato.";
     $("ballot-instruction").textContent = typed
-      ? "Confira o número digitado. Um número inexistente será registrado como voto nulo."
+      ? "CANDIDATO NÃO EXISTE OU NÚMERO ERRADO. Pressione CORRIGE e digite novamente."
       : "Digite o número do candidato e confira a identificação na tela.";
   }
 }
@@ -562,7 +562,11 @@ function bindEvents() {
         return;
       }
       const candidate = state.candidates.find((item) => String(item.number) === state.typedNumber);
-      await submitVote(candidate ? { type: "candidate", candidate } : { type: "null" });
+      if (!candidate) {
+        notify("CANDIDATO NÃO EXISTE OU NÚMERO ERRADO.");
+        return;
+      }
+      await submitVote({ type: "candidate", candidate });
     }
   });
 
@@ -644,7 +648,12 @@ function setupKeyboardVoting() {
       resetBallot();
     } else if (event.key === "Enter") {
       const candidate = state.candidates.find((item) => String(item.number) === state.typedNumber);
-      if (state.typedNumber) submitVote(candidate ? { type: "candidate", candidate } : { type: "null" });
+      if (!state.typedNumber) return;
+      if (!candidate) {
+        notify("CANDIDATO NÃO EXISTE OU NÚMERO ERRADO.");
+        return;
+      }
+      submitVote({ type: "candidate", candidate });
     }
   });
 }
