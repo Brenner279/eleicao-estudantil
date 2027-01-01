@@ -194,7 +194,6 @@ function renderAdmin(candidates, votes) {
   $("toggle-election").textContent = open ? "Encerrar votação" : "Abrir votação";
   $("toggle-election").hidden = !open && electionHasVotes;
   $("toggle-election").disabled = false;
-  $("reopen-election").hidden = open || !electionHasVotes;
   $("stat-total").textContent = votes.length;
   $("stat-candidates").textContent = candidates.filter((c) => c.active).length;
   $("stat-blank").textContent = votes.filter((v) => v.vote_type === "blank").length;
@@ -270,8 +269,8 @@ function renderElectionHistory(elections) {
       '<span class="archive-meta">' + status + ' · ' + election.vote_count + ' votos · ' + election.candidate_count + ' candidatos</span></div>' +
       '<div class="archive-actions"><button type="button" class="small-action" data-view-election="' + election.id + '">Ver apuração</button>' +
       (election.voting_open
-        ? '<button type="button" class="small-action remove" disabled title="Encerre a votação para excluir">Em andamento</button>'
-        : '<button type="button" class="small-action remove" data-delete-election="' + election.id + '">Excluir</button>') +
+        ? '<button type="button" class="small-action" disabled>Em andamento</button>'
+        : '<button type="button" class="small-action" data-reopen-election="' + election.id + '">Reabrir votação</button><button type="button" class="small-action remove" data-delete-election="' + election.id + '">Excluir</button>') +
       '</div><div class="archive-detail" id="archive-detail-' + election.id + '" hidden>' +
       '<div class="archive-detail-head"><span>RESULTADO DA VOTAÇÃO</span><strong>Total: <b class="archive-results-total">0</b></strong></div>' +
       '<div class="archive-results-list results-list"></div></div></article>';
@@ -282,6 +281,9 @@ function renderElectionHistory(elections) {
   });
   container.querySelectorAll("[data-delete-election]").forEach((button) => {
     button.addEventListener("click", () => deleteElectionArchive(button.dataset.deleteElection));
+  });
+  container.querySelectorAll("[data-reopen-election]").forEach((button) => {
+    button.addEventListener("click", () => reopenArchivedElection(button.dataset.reopenElection, button));
   });
 }
 
@@ -313,6 +315,56 @@ async function viewElectionResult(id, button) {
     button.textContent = "Ver apuração";
   } finally {
     button.disabled = false;
+  }
+}
+
+async function reopenArchivedElection(id, button) {
+  const election = state.elections.find((item) => item.id === id);
+  if (!election || election.voting_open) return;
+
+  const anotherElectionIsOpen = state.elections.some((item) => item.voting_open && item.id !== id);
+  if (anotherElectionIsOpen) {
+    notify("Encerre a votação que está em andamento antes de reabrir esta votação anterior.");
+    return;
+  }
+
+  const approved = await showModal(
+    "Reabrir votação anterior",
+    'A votação "' + election.title + '" será retomada com seus candidatos originais. Os ' +
+      election.vote_count + " voto(s) já registrados serão preservados. A votação atual, se houver, deverá estar encerrada.",
+    "Reabrir esta votação"
+  );
+  if (!approved) return;
+
+  button.disabled = true;
+  button.textContent = "Reabrindo...";
+  try {
+    const { data: candidates, error: candidateError } = await state.supabase
+      .from("candidates")
+      .select("id,active")
+      .eq("election_id", id)
+      .eq("active", true);
+    if (candidateError) throw candidateError;
+    if (!candidates || candidates.length === 0) {
+      throw new Error("Esta votação não possui candidatos ativos. Edite os candidatos antes de reabri-la.");
+    }
+
+    const { data, error } = await state.supabase.from("elections")
+      .update({ voting_open: true })
+      .eq("id", id)
+      .eq("voting_open", false)
+      .select("*")
+      .single();
+    if (error) throw error;
+
+    state.election = data;
+    resetCandidateForm();
+    await refreshAdminData();
+    notify('Votação "' + data.title + '" reaberta. A contagem anterior foi preservada.');
+  } catch (error) {
+    notify(error.message || "Não foi possível reabrir a votação.");
+    button.disabled = false;
+    button.textContent = "Reabrir votação";
   }
 }
 
@@ -594,7 +646,7 @@ async function toggleElection() {
     if (!approved) return;
   } else {
     if (electionHasVotes) {
-      notify("Use o botão Reabrir votação para retomar esta eleição.");
+      notify("Use o botão Reabrir votação no registro correspondente do histórico.");
       return;
     }
     const activeCandidates = state.candidates.filter((candidate) => candidate.active);
@@ -621,46 +673,6 @@ async function toggleElection() {
   state.election = data;
   await refreshAdminData();
   notify(data.voting_open ? "Votação aberta." : "Votação encerrada.");
-}
-
-async function reopenElection() {
-  if (!state.election || state.election.voting_open) return;
-
-  const currentSummary = state.elections.find((item) => item.id === state.election.id);
-  if (!currentSummary || currentSummary.vote_count === 0) {
-    notify("Não há votos registrados para recuperar nesta votação.");
-    return;
-  }
-  const activeCandidates = state.candidates.filter((candidate) => candidate.active);
-  if (!activeCandidates.length) {
-    notify("Não há candidatos ativos para reabrir esta votação.");
-    return;
-  }
-
-  const approved = await showModal(
-    "Reabrir votação",
-    "A votação será retomada com os mesmos candidatos. Os " + currentSummary.vote_count + " voto(s) já registrados serão preservados, e os próximos votos serão somados ao resultado existente.",
-    "Confirmar reabertura"
-  );
-  if (!approved) return;
-
-  $("reopen-election").disabled = true;
-  try {
-    const { data, error } = await state.supabase.from("elections")
-      .update({ voting_open: true })
-      .eq("id", state.election.id)
-      .eq("voting_open", false)
-      .select("*")
-      .single();
-    if (error) throw error;
-    state.election = data;
-    await refreshAdminData();
-    notify("Votação reaberta. A contagem anterior foi preservada.");
-  } catch (error) {
-    notify(error.message || "Não foi possível reabrir a votação.");
-  } finally {
-    $("reopen-election").disabled = false;
-  }
 }
 
 async function saveElectionTitle() {
@@ -853,7 +865,6 @@ function bindEvents() {
     }
   });
   $("toggle-election").addEventListener("click", toggleElection);
-  $("reopen-election").addEventListener("click", reopenElection);
   $("save-election-title").addEventListener("click", saveElectionTitle);
   $("create-election").addEventListener("click", createElection);
   $("refresh-results").addEventListener("click", async () => {
