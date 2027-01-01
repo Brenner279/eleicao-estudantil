@@ -276,21 +276,25 @@ function playFinishSound() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
     const context = new AudioContextClass();
-    const notes = [{ frequency: 660, start: 0 }, { frequency: 880, start: 0.18 }];
+    const notes = [
+      { frequency: 740, start: 0 },
+      { frequency: 980, start: 0.2 },
+      { frequency: 740, start: 0.42 }
+    ];
     notes.forEach((note) => {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
-      oscillator.type = "sine";
+      oscillator.type = "triangle";
       oscillator.frequency.value = note.frequency;
       gain.gain.setValueAtTime(0.0001, context.currentTime + note.start);
-      gain.gain.exponentialRampToValueAtTime(0.18, context.currentTime + note.start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + note.start + 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.42, context.currentTime + note.start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + note.start + 0.2);
       oscillator.connect(gain);
       gain.connect(context.destination);
       oscillator.start(context.currentTime + note.start);
-      oscillator.stop(context.currentTime + note.start + 0.18);
+      oscillator.stop(context.currentTime + note.start + 0.23);
     });
-    setTimeout(() => context.close(), 700);
+    setTimeout(() => context.close(), 900);
   } catch (_) { /* áudio indisponível no dispositivo */ }
 }
 
