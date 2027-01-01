@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102b46">
+  <meta name="description" content="Urna Eletrônica Estudantil — sistema de votação escolar.">
+  <title>Urna Eletrônica Estudantil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" id="brand-home" aria-label="Início">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span><strong>URNA</strong><small>ELETRÔNICA ESTUDANTIL</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="security-label"><i class="status-dot"></i> AMBIENTE DE VOTAÇÃO</span>
+        <button class="icon-button" id="home-button" title="Tela inicial" aria-label="Tela inicial">⌂</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="screen active" id="screen-home">
+        <div class="home-layout">
+          <div class="home-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> PARTICIPAÇÃO • DEMOCRACIA • ESCOLA</div>
+            <h1>O futuro da<br><em>escola</em> começa<br>com sua escolha.</h1>
+            <p class="lead">Sistema de votação estudantil. Escolha com consciência, participe e faça sua voz ser ouvida.</p>
+            <div class="home-actions">
+              <button class="button button-primary button-large" id="go-vote">Acessar votação <span>→</span></button>
+              <button class="button button-ghost" id="go-admin"><span class="lock-symbol">▣</span> Área do gestor</button>
+            </div>
+            <div class="home-footnote"><span class="mini-shield">✓</span> Votação protegida por liberação do gestor</div>
+          </div>
+          <div class="home-visual" aria-hidden="true">
+            <div class="visual-orbit orbit-one"></div>
+            <div class="visual-orbit orbit-two"></div>
+            <div class="vote-card">
+              <div class="vote-card-head"><span>ELEIÇÃO ESTUDANTIL</span><span class="live-dot"></span></div>
+              <div class="vote-card-screen">
+                <div class="screen-caption">SUA ESCOLHA FAZ A DIFERENÇA</div>
+                <div class="screen-number">2026</div>
+                <div class="screen-line"></div>
+                <div class="screen-status">DEMOCRACIA SE CONSTRÓI<br>COM PARTICIPAÇÃO.</div>
+              </div>
+              <div class="vote-card-keys"><span></span><span></span><span></span><span class="key-confirm"></span><span></span><span></span></div>
+            </div>
+            <div class="floating-note note-top"><span class="note-icon">✓</span><span><b>Voto seguro</b><small>Um voto por liberação</small></span></div>
+            <div class="floating-note note-bottom"><span class="note-icon note-icon-blue">◉</span><span><b>Transparência</b><small>Resultado sob acesso restrito</small></span></div>
+          </div>
+        </div>
+        <footer class="home-footer"><span>PROJETO EDUCACIONAL</span><span>TECNOLOGIA A SERVIÇO DA PARTICIPAÇÃO</span></footer>
+      </section>
+
+      <section class="screen" id="screen-unlock">
+        <div class="center-panel unlock-panel">
+          <div class="panel-icon"><span>⌑</span></div>
+          <div class="eyebrow centered">ACESSO CONTROLADO</div>
+          <h2>Liberação da urna</h2>
+          <p class="muted" id="unlock-description">O gestor deve informar a senha para liberar a votação do próximo aluno.</p>
+          <form id="unlock-form" class="form-stack">
+            <label for="release-pin">Senha de liberação</label>
+            <input id="release-pin" class="text-input pin-input" type="password" inputmode="text" autocomplete="off" minlength="8" maxlength="32" placeholder="Digite a senha do gestor" required>
+            <p class="form-error" id="unlock-error" role="alert"></p>
+            <button class="button button-primary button-large full-width" type="submit" id="unlock-submit">Liberar votação <span>→</span></button>
+          </form>
+          <button class="text-button" id="unlock-back">Voltar à tela inicial</button>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-vote">
+        <div class="vote-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> ELEIÇÃO ESTUDANTIL</div><h2 id="vote-election-title">Escolha seu candidato</h2></div>
+          <div class="vote-step"><span class="status-dot"></span> VOTAÇÃO EM ANDAMENTO</div>
+        </div>
+        <div class="voting-layout">
+          <div class="ballot-panel">
+            <div class="ballot-panel-top"><span>IDENTIFICAÇÃO DO CANDIDATO</span><span class="ballot-live">● URNA LIBERADA</span></div>
+            <div class="candidate-preview" id="candidate-preview">
+              <div class="empty-photo"><span>?</span></div>
+              <div class="preview-copy"><span class="preview-label">NÚMERO DO CANDIDATO</span><div class="number-slots" id="number-slots"><span></span><span></span><span></span></div><div class="preview-hint" id="preview-hint">Digite o número para identificar o candidato.</div></div>
+            </div>
+            <div class="candidate-info" id="candidate-info" hidden>
+              <div class="candidate-photo-wrap"><img id="candidate-photo" alt="Foto do candidato"></div>
+              <div class="candidate-details"><span class="preview-label">CANDIDATO(A)</span><h3 id="candidate-name">Nome do candidato</h3><p id="candidate-slate"></p></div>
+              <div class="candidate-number" id="candidate-number">00</div>
+            </div>
+            <div class="ballot-instruction" id="ballot-instruction">Digite o número do candidato e confira a identificação na tela.</div>
+          </div>
+          <div class="keypad-panel">
+            <div class="keypad-title">TECLADO NUMÉRICO <span>Digite o número</span></div>
+            <div class="keypad" id="keypad">
+              <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
+              <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>
+              <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
+              <button type="button" class="key-clear" data-action="clear">CORRIGE</button><button type="button" data-digit="0">0</button><button type="button" class="key-confirm" data-action="confirm">CONFIRMA</button>
+            </div>
+            <button type="button" class="blank-button" id="blank-vote">VOTO EM BRANCO</button>
+            <p class="keypad-help">Confira o nome e a foto antes de confirmar.</p>
+          </div>
+        </div>
+        <div class="vote-bottom"><span>Seu voto é secreto.</span><span>Em caso de dúvida, chame o gestor.</span></div>
+      </section>
+
+      <section class="screen" id="screen-finish">
+        <div class="finish-panel">
+          <div class="finish-check">✓</div>
+          <div class="finish-overline">VOTO REGISTRADO</div>
+          <h1>FIM</h1>
+          <p>Seu voto foi computado com sucesso.</p>
+          <div class="finish-divider"></div>
+          <p class="next-voter-copy">Para liberar a urna para o próximo aluno, o gestor deverá informar a senha de acesso.</p>
+          <button class="button button-primary button-large" id="next-voter">Liberar próximo eleitor <span>→</span></button>
+          <button class="text-button" id="finish-home">Voltar à tela inicial</button>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-admin-login">
+        <div class="center-panel admin-login-panel">
+          <div class="panel-icon admin-icon"><span>♙</span></div>
+          <div class="eyebrow centered">ACESSO RESTRITO</div>
+          <h2>Painel do gestor</h2>
+          <p class="muted">Entre com a conta administrativa autorizada para gerenciar a eleição.</p>
+          <form id="admin-login-form" class="form-stack">
+            <label for="admin-email">E-mail</label><input id="admin-email" class="text-input" type="email" autocomplete="username" placeholder="gestor@escola.com" required>
+            <label for="admin-password">Senha</label><input id="admin-password" class="text-input" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+            <p class="form-error" id="admin-login-error" role="alert"></p>
+            <button class="button button-primary button-large full-width" type="submit" id="admin-login-submit">Entrar no painel <span>→</span></button>
+          </form>
+          <button class="text-button" id="admin-back">Voltar à tela inicial</button>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-admin">
+        <div class="admin-header">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> CENTRAL DE CONTROLE</div><h2>Painel do gestor</h2><p class="muted">Gerencie os candidatos e acompanhe a apuração.</p></div>
+          <button class="button button-outline" id="admin-logout">Sair da administração</button>
+        </div>
+        <div class="election-control card">
+          <div class="election-control-copy"><span class="section-kicker">ELEIÇÃO ATUAL</span><h3 id="admin-election-title">Eleição Estudantil</h3><span class="election-state" id="election-state"><i></i> Eleição encerrada</span></div>
+          <div class="election-control-actions"><input id="election-title-input" class="text-input" maxlength="100" placeholder="Nome da eleição"><button class="button button-outline" id="save-election-title">Salvar nome</button><button class="button button-primary" id="toggle-election">Abrir votação</button></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><span>VOTOS REGISTRADOS</span><strong id="stat-total">0</strong><small>Total computado</small></div>
+          <div class="stat-card"><span>CANDIDATOS ATIVOS</span><strong id="stat-candidates">0</strong><small>Participantes cadastrados</small></div>
+          <div class="stat-card"><span>VOTOS EM BRANCO</span><strong id="stat-blank">0</strong><small>Votos válidos em branco</small></div>
+          <div class="stat-card"><span>VOTOS NULOS</span><strong id="stat-null">0</strong><small>Números não identificados</small></div>
+        </div>
+        <div class="admin-grid">
+          <section class="card candidate-management">
+            <div class="section-heading"><div><span class="section-kicker">PARTICIPANTES</span><h3>Cadastro de candidatos</h3></div><span class="count-pill" id="candidate-count-pill">0 candidatos</span></div>
+            <form id="candidate-form" class="candidate-form">
+              <input type="hidden" id="candidate-id">
+              <div class="candidate-form-grid">
+                <div class="field field-photo"><label for="candidate-photo-file">Foto do candidato</label><label class="photo-upload" for="candidate-photo-file"><img id="photo-preview" alt="" hidden><span id="photo-placeholder">＋<small>Adicionar foto</small></span></label><input id="candidate-photo-file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+                <div class="field"><label for="candidate-number-input">Número</label><input id="candidate-number-input" class="text-input" inputmode="numeric" maxlength="6" placeholder="Ex.: 10" required></div>
+                <div class="field field-name"><label for="candidate-name-input">Nome completo</label><input id="candidate-name-input" class="text-input" maxlength="100" placeholder="Nome do candidato" required></div>
+                <div class="field field-slate"><label for="candidate-slate-input">Chapa / identificação (opcional)</label><input id="candidate-slate-input" class="text-input" maxlength="100" placeholder="Nome da chapa"></div>
+              </div>
+              <p class="form-error" id="candidate-form-error" role="alert"></p>
+              <div class="form-actions"><button class="button button-primary" type="submit" id="candidate-save">Adicionar candidato</button><button class="button button-ghost" type="button" id="candidate-cancel" hidden>Cancelar edição</button></div>
+            </form>
+            <div class="candidate-list-heading"><h4>Candidatos cadastrados</h4><span>Gerencie os participantes da eleição</span></div>
+            <div id="candidate-list" class="candidate-list"><div class="empty-state">Nenhum candidato cadastrado.</div></div>
+          </section>
+          <section class="card results-card">
+            <div class="section-heading"><div><span class="section-kicker">APURAÇÃO</span><h3>Resultado parcial</h3></div><button class="icon-button refresh-button" id="refresh-results" title="Atualizar resultados">↻</button></div>
+            <p class="muted small-copy">Somente o gestor pode visualizar a quantidade de votos de cada candidato.</p>
+            <div id="results-list" class="results-list"><div class="empty-state">Os resultados aparecerão aqui.</div></div>
+            <div class="results-footer"><span>Total de votos</span><strong id="results-total">0</strong></div>
+            <div class="admin-notice"><span>i</span><p>Os votos são registrados sem identificação do aluno. Os resultados ficam restritos à conta administrativa.</p></div>
+          </section>
+        </div>
+        <div class="admin-bottom-note">URNA ELETRÔNICA ESTUDANTIL <span>•</span> PAINEL ADMINISTRATIVO</div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="modal-backdrop" id="confirm-modal" hidden>
+      <div class="confirm-dialog">
+        <span class="section-kicker">CONFIRMAÇÃO</span><h3 id="modal-title">Confirmar ação?</h3><p id="modal-copy">Deseja continuar?</p>
+        <div class="modal-actions"><button class="button button-ghost" id="modal-cancel">Cancelar</button><button class="button button-primary" id="modal-confirm">Confirmar</button></div>
+      </div>
+    </div>
+    <div class="app-disclaimer">Ferramenta educacional de eleição escolar. Não é um sistema oficial da Justiça Eleitoral.</div>
+  </div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
