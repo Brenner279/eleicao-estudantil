@@ -43,10 +43,12 @@ function getServerKey() {
 }
 
 Deno.serve(async (request) => {
+  let stage = "initialization";
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return response(405, { error: "Método não permitido." });
 
   try {
+    stage = "read_request";
     const { pin } = await request.json();
     const expectedPin = Deno.env.get("POLL_RELEASE_PIN");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -62,6 +64,7 @@ Deno.serve(async (request) => {
       return response(401, { error: "Senha de liberação incorreta." });
     }
 
+    stage = "create_supabase_client";
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
@@ -73,6 +76,7 @@ Deno.serve(async (request) => {
       || request.headers.get("x-forwarded-for")?.split(",").pop()?.trim();
     let ipHash: string | null = null;
     if (remoteIp) {
+      stage = "check_rate_limit";
       ipHash = await sha256(remoteIp + ":" + serviceRoleKey.slice(0, 32));
       const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
       const { count, error: rateError } = await supabase
@@ -86,6 +90,7 @@ Deno.serve(async (request) => {
       }
     }
 
+    stage = "validate_pin";
     if (!constantTimeEqual(pin, expectedPin)) {
       if (ipHash) {
         const { error: attemptError } = await supabase
@@ -97,9 +102,11 @@ Deno.serve(async (request) => {
     }
 
     if (ipHash) {
+      stage = "clear_rate_limit";
       await supabase.from("release_pin_attempts").delete().eq("ip_hash", ipHash);
     }
 
+    stage = "find_open_election";
     const { data: election, error: electionError } = await supabase
       .from("elections")
       .select("id,title")
@@ -111,12 +118,14 @@ Deno.serve(async (request) => {
 
     // A digitação da senha pelo gestor também permite recuperar a urna caso
     // uma sessão anterior tenha sido abandonada antes do registro do voto.
+    stage = "invalidate_previous_sessions";
     const { error: invalidateError } = await supabase.from("voter_sessions")
       .update({ used_at: new Date().toISOString() })
       .eq("election_id", election.id)
       .is("used_at", null);
     if (invalidateError) throw invalidateError;
 
+    stage = "load_candidates";
     const { data: candidates, error: candidatesError } = await supabase
       .from("candidates")
       .select("id,name,number,slate,photo_path")
@@ -129,6 +138,7 @@ Deno.serve(async (request) => {
       return response(409, { error: "Não há candidatos ativos cadastrados nesta eleição." });
     }
 
+    stage = "create_voter_session";
     const randomBytes = new Uint8Array(32);
     crypto.getRandomValues(randomBytes);
     const token = Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -160,7 +170,17 @@ Deno.serve(async (request) => {
       candidates: candidatesWithPhotos
     });
   } catch (error) {
-    console.error("release-voter:", error);
-    return response(500, { error: "Não foi possível liberar a votação. Verifique a configuração do servidor." });
+    const detail = error && typeof error === "object"
+      ? {
+          name: "name" in error ? error.name : undefined,
+          message: "message" in error ? error.message : String(error),
+          code: "code" in error ? error.code : undefined,
+          details: "details" in error ? error.details : undefined,
+          hint: "hint" in error ? error.hint : undefined
+        }
+      : { message: String(error) };
+    console.error("release-voter failure", JSON.stringify({ stage, ...detail }));
+    return response(500, { error: "Não foi possível liberar a votação. Verifique os logs do servidor.", stage });
+
   }
 });
