@@ -17,6 +17,22 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function getServerKey() {
+  // Supabase fornece as novas Secret Keys em um JSON por nome (normalmente "default").
+  const secretKeysJson = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (secretKeysJson) {
+    try {
+      const keys = JSON.parse(secretKeysJson);
+      const key = keys.default || Object.values(keys)[0];
+      if (typeof key === "string" && key.length > 0) return key;
+    } catch (error) {
+      console.error("Não foi possível interpretar SUPABASE_SECRET_KEYS.");
+    }
+  }
+  // Compatibilidade com projetos que ainda usam a chave legada.
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return response(405, { error: "Método não permitido." });
@@ -39,7 +55,7 @@ Deno.serve(async (request) => {
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const serviceRoleKey = getServerKey();
     if (!supabaseUrl || !serviceRoleKey) {
       return response(500, { error: "A função de votação não está configurada no servidor." });
     }
