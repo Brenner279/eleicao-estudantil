@@ -191,8 +191,10 @@ function renderAdmin(candidates, votes) {
   $("election-state").classList.toggle("open", open);
   $("election-state").innerHTML = "<i></i>" + (open ? " Eleição aberta" : " Eleição encerrada");
   const electionHasVotes = votes.length > 0;
-  $("toggle-election").textContent = open ? "Encerrar votação" : (electionHasVotes ? "Votação encerrada" : "Abrir votação");
-  $("toggle-election").disabled = !open && electionHasVotes;
+  $("toggle-election").textContent = open
+    ? "Encerrar votação"
+    : (electionHasVotes ? "Reabrir votação" : "Abrir votação");
+  $("toggle-election").disabled = false;
   $("stat-total").textContent = votes.length;
   $("stat-candidates").textContent = candidates.filter((c) => c.active).length;
   $("stat-blank").textContent = votes.filter((v) => v.vote_type === "blank").length;
@@ -581,12 +583,14 @@ async function deactivateCandidate(id) {
 async function toggleElection() {
   const currentlyOpen = state.election.voting_open;
   const currentSummary = state.elections.find((item) => item.id === state.election.id);
-  if (!currentlyOpen && currentSummary && currentSummary.vote_count > 0) {
-    notify("Esta votação já foi encerrada e possui votos. Cadastre uma nova votação para iniciar outra rodada.");
-    return;
-  }
+  const electionHasVotes = Boolean(currentSummary && currentSummary.vote_count > 0);
+
   if (currentlyOpen) {
-    const approved = await showModal("Encerrar votação", "Os alunos não poderão iniciar novas sessões de votação após o encerramento.", "Encerrar eleição");
+    const approved = await showModal(
+      "Encerrar votação",
+      "Os alunos não poderão iniciar novas sessões de votação após o encerramento. O resultado ficará salvo no histórico.",
+      "Encerrar eleição"
+    );
     if (!approved) return;
   } else {
     const activeCandidates = state.candidates.filter((candidate) => candidate.active);
@@ -594,7 +598,13 @@ async function toggleElection() {
       notify("Cadastre pelo menos um candidato antes de abrir a votação.");
       return;
     }
-    const approved = await showModal("Abrir votação", "A urna ficará disponível para os alunos que tiverem a senha de liberação.", "Abrir eleição");
+
+    const title = electionHasVotes ? "Reabrir votação" : "Abrir votação";
+    const copy = electionHasVotes
+      ? "Esta votação já possui " + currentSummary.vote_count + " voto(s). Ao reabrir, os votos existentes serão preservados e os novos votos serão somados ao mesmo resultado."
+      : "A urna ficará disponível para os alunos que tiverem a senha de liberação.";
+    const label = electionHasVotes ? "Reabrir votação" : "Abrir eleição";
+    const approved = await showModal(title, copy, label);
     if (!approved) return;
   }
   const { data, error } = await state.supabase.from("elections")
