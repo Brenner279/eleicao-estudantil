@@ -3,3 +3,31 @@
 @media(max-width:560px){.topbar{height:64px;padding:0 17px}.security-label{display:none}.home-layout{padding:48px 22px 20px;min-height:auto}.home-copy h1{font-size:48px;letter-spacing:-2.5px}.lead{font-size:14px}.home-actions{align-items:stretch;flex-direction:column}.home-actions .button{width:100%}.home-visual{height:350px}.vote-card{transform:scale(.88) rotate(4deg)}.orbit-one{width:330px;height:260px}.orbit-two{width:300px;height:350px}.note-top{right:-3px;top:24px}.note-bottom{left:-3px;bottom:25px}.floating-note{padding:9px 11px}.home-footer{font-size:7px;letter-spacing:.6px;margin:0 20px}.center-panel{margin:35px 17px;padding:33px 24px}.vote-heading,.admin-header{padding:30px 18px 18px;align-items:flex-start;gap:12px;flex-direction:column}.vote-heading h2,.admin-header h2{font-size:25px}.voting-layout{padding:0 14px}.ballot-panel,.keypad-panel{padding:17px}.candidate-preview,.candidate-info{gap:12px}.empty-photo,.candidate-photo-wrap{width:94px;height:116px}.candidate-details h3{font-size:15px}.candidate-number{font-size:19px;padding:7px}.vote-bottom{font-size:8px;padding:0 18px 20px;gap:10px}.finish-panel{margin:30px 14px;padding:35px 23px}.finish-panel h1{font-size:58px}.admin-header .button{width:100%}.election-control,.stats-grid{margin-left:14px;margin-right:14px}.election-control-actions{display:grid;grid-template-columns:1fr 1fr}.election-control-actions .text-input{max-width:none;grid-column:1/3}.election-control-actions .button{justify-content:center}.stats-grid{gap:8px}.stat-card{padding:13px}.stat-card span{font-size:7px}.stat-card strong{font-size:24px}.stat-card small{font-size:8px}.admin-grid{margin-left:14px;margin-right:14px}.candidate-management,.results-card{padding:15px}.candidate-form-grid{grid-template-columns:78px 1fr 1fr}.field-photo{grid-row:span 2}.field-number{grid-column:2}.field-name{grid-column:2/4}.field-slate{grid-column:2/4}.photo-upload{width:70px;height:76px}.candidate-list-heading{align-items:flex-start;flex-direction:column;gap:4px}.candidate-row{gap:7px}.candidate-row img,.candidate-avatar{width:34px;height:34px}.candidate-row-main strong{font-size:10px}.candidate-row-number{font-size:11px;padding:5px}.small-action{padding:5px 6px}.admin-bottom-note{padding:0 15px}.app-disclaimer{font-size:7px}}
 
 [hidden]{display:none!important}
+
+.new-election-card,.election-history-card{max-width:1092px;margin:0 auto 18px;padding:18px 21px}
+.new-election-card{display:flex;align-items:center;justify-content:space-between;gap:22px}
+.new-election-copy{flex:1;min-width:220px}
+.new-election-copy h3{font-size:16px;color:#1d4058;margin:6px 0}
+.new-election-copy .muted{margin:0;font-size:11px}
+.new-election-actions{display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:7px 9px;align-items:center;width:min(100%,510px)}
+.new-election-actions label{grid-column:1/3;font-size:10px;font-weight:800;color:#536b7b}
+.new-election-actions .text-input{height:40px}
+.new-election-actions .button{height:40px;font-size:10px}
+.new-election-actions .button:disabled{opacity:.45}
+.election-history-card .small-copy{margin:10px 0 15px}
+.election-history-list{display:flex;flex-direction:column;gap:9px}
+.archive-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;border:1px solid #e6ecef;border-radius:9px;padding:13px 14px;background:#fff}
+.archive-main{min-width:0;display:flex;flex-direction:column;gap:4px}
+.archive-main>strong{font-size:12px;color:#29485d}
+.archive-main>small{font-size:9px;color:#93a0a8}
+.archive-meta{font-size:10px;color:#6f8795;margin-top:3px}
+.archive-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.archive-actions .small-action{padding:7px 9px}
+.archive-actions .small-action:disabled{opacity:.55;cursor:not-allowed}
+.archive-detail{grid-column:1/3;border-top:1px solid #edf1f2;padding-top:12px;margin-top:2px}
+.archive-detail-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;font-size:9px;letter-spacing:.8px;font-weight:800;color:#82939f}
+.archive-detail-head strong{font-size:10px;letter-spacing:0;color:#38596c}
+.archive-detail-head b{font:700 14px "Roboto Mono",monospace;color:#1f4762;margin-left:3px}
+.archive-results-list{display:flex;flex-direction:column;gap:12px}
+@media(max-width:850px){.new-election-card,.election-history-card{margin-left:18px;margin-right:18px}.new-election-card{align-items:flex-start;flex-direction:column}.new-election-actions{width:100%;max-width:none}}
+@media(max-width:560px){.new-election-card,.election-history-card{margin-left:14px;margin-right:14px;padding:15px}.new-election-actions{grid-template-columns:1fr}.new-election-actions label{grid-column:1}.new-election-actions .button{width:100%}.archive-row{grid-template-columns:1fr}.archive-actions{justify-content:flex-start}.archive-detail{grid-column:1}}
